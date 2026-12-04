@@ -76,6 +76,10 @@ pdfkit==1.0.0
 PyMuPDF>=1.28.2,<2
 reportlab==4.0.9
 xhtml2pdf==0.2.17
+# CVE-2026-132275 allowed unbounded nested SVG <use> expansion in svglib
+# 1.5.1. Pin the fixed release explicitly so the transitive PDF dependency
+# cannot resolve to the vulnerable version.
+svglib>=2.3.1,<3
 
 # Web scraping & HTML
 beautifulsoup4==4.15.0
