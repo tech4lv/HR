@@ -1,0 +1,99 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper">
+    <div class="oh-card">
+        <div class="oh-card__body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h1 class="oh-card__title">{{ project.name }} <small class="text-muted">({{ project.code }})</small></h1>
+                    <p class="text-muted">
+                        {{ project.get_status_display }}
+                        {% if project.project_manager %}· {% trans "Manager" %}: {{ project.project_manager }}{% endif %}
+                        {% if project.client_name %}· {{ project.client_name }}{% endif %}
+                        {% if project.construction_site or project.location %}· {{ project.construction_site|default:project.location }}{% endif %}
+                    </p>
+                </div>
+                <div>
+                    <a href="{% url 'project-edit' project.pk %}" class="oh-btn oh-btn--secondary oh-btn--small">{% trans "Edit" %}</a>
+                    <a href="{% url 'project-list' %}" class="oh-btn oh-btn--light oh-btn--small">{% trans "Back" %}</a>
+                </div>
+            </div>
+
+            <h5 class="mt-4">{% trans "Assigned Workers" %}</h5>
+            <div class="oh-table_sticky--wrapper mb-4">
+                <div class="oh-sticky-table">
+                    <div class="oh-sticky-table__table" style="width:100%;">
+                        <div class="oh-sticky-table__thead">
+                            <div class="oh-sticky-table__tr">
+                                <div class="oh-sticky-table__th">{% trans "Employee" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Role" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Start" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "End" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Status" %}</div>
+                                <div class="oh-sticky-table__th"></div>
+                            </div>
+                        </div>
+                        <div class="oh-sticky-table__tbody">
+                            {% for a in assignments %}
+                            <div class="oh-sticky-table__tr">
+                                <div class="oh-sticky-table__td">{{ a.employee }}</div>
+                                <div class="oh-sticky-table__td">{{ a.role|default:"—" }}</div>
+                                <div class="oh-sticky-table__td">{{ a.start_date|date:"M d, Y"|default:"—" }}</div>
+                                <div class="oh-sticky-table__td">{{ a.end_date|date:"M d, Y"|default:"—" }}</div>
+                                <div class="oh-sticky-table__td">{{ a.get_status_display }}</div>
+                                <div class="oh-sticky-table__td">
+                                    {% if a.status == "active" %}
+                                    <form method="post" action="{% url 'project-assignment-end' a.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="status" value="completed">
+                                        <button class="oh-btn oh-btn--light oh-btn--small">{% trans "Complete" %}</button>
+                                    </form>
+                                    <form method="post" action="{% url 'project-assignment-end' a.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="status" value="removed">
+                                        <button class="oh-btn oh-btn--danger-outline oh-btn--small">{% trans "Remove" %}</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="oh-sticky-table__tr"><div class="oh-sticky-table__td" colspan="6">{% trans "No workers assigned yet." %}</div></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h5>{% trans "Assign Employee" %}</h5>
+            <form method="post" action="{% url 'project-assign' project.pk %}" class="row g-2 align-items-end mb-4">
+                {% csrf_token %}
+                <div class="col-md-4">
+                    <label class="oh-label">{% trans "Employee" %} *</label>
+                    <select name="employee_id" class="oh-select w-100" required>
+                        <option value="">—</option>
+                        {% for e in active_employees %}
+                        <option value="{{ e.id }}">{{ e }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="oh-label">{% trans "Role" %}</label>
+                    <input type="text" name="role" class="oh-input w-100" placeholder="{% trans 'e.g. Foreman' %}">
+                </div>
+                <div class="col-md-2">
+                    <label class="oh-label">{% trans "Start" %}</label>
+                    <input type="date" name="start_date" class="oh-input w-100">
+                </div>
+                <div class="col-md-2">
+                    <label class="oh-label">{% trans "End" %}</label>
+                    <input type="date" name="end_date" class="oh-input w-100">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="oh-btn oh-btn--secondary w-100">{% trans "Assign" %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper">
+    <div class="oh-card">
+        <div class="oh-card__body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h1 class="oh-card__title">{% trans "Projects" %}</h1>
+                    <p class="text-muted">{% trans "Construction projects and workforce assignments." %}</p>
+                </div>
+                <a href="{% url 'project-create' %}" class="oh-btn oh-btn--secondary">{% trans "Add Project" %}</a>
+            </div>
+            <form method="get" class="d-flex gap-2 mb-3">
+                <input type="text" name="q" value="{{ q }}" class="oh-input" placeholder="{% trans 'Search name, code, client, site' %}">
+                <select name="status" class="oh-select">
+                    <option value="">{% trans "All Statuses" %}</option>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" name="site" value="{{ site }}" class="oh-input" placeholder="{% trans 'Site' %}">
+                <button type="submit" class="oh-btn oh-btn--secondary">{% trans "Filter" %}</button>
+            </form>
+            <div class="oh-table_sticky--wrapper">
+                <div class="oh-sticky-table">
+                    <div class="oh-sticky-table__table" style="width:100%;">
+                        <div class="oh-sticky-table__thead">
+                            <div class="oh-sticky-table__tr">
+                                <div class="oh-sticky-table__th">{% trans "Code" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Project" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Client" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Site" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Manager" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Workers" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Status" %}</div>
+                                <div class="oh-sticky-table__th"></div>
+                            </div>
+                        </div>
+                        <div class="oh-sticky-table__tbody">
+                            {% for row in rows %}
+                            <div class="oh-sticky-table__tr">
+                                <div class="oh-sticky-table__td">{{ row.project.code }}</div>
+                                <div class="oh-sticky-table__td"><a href="{% url 'project-detail' row.project.pk %}">{{ row.project.name }}</a></div>
+                                <div class="oh-sticky-table__td">{{ row.project.client_name|default:"—" }}</div>
+                                <div class="oh-sticky-table__td">{{ row.project.construction_site|default:row.project.location|default:"—" }}</div>
+                                <div class="oh-sticky-table__td">{{ row.project.project_manager|default:"—" }}</div>
+                                <div class="oh-sticky-table__td">{{ row.worker_count }}</div>
+                                <div class="oh-sticky-table__td">{{ row.project.get_status_display }}</div>
+                                <div class="oh-sticky-table__td">
+                                    <a href="{% url 'project-edit' row.project.pk %}" class="oh-btn oh-btn--light oh-btn--small">{% trans "Edit" %}</a>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="oh-sticky-table__tr"><div class="oh-sticky-table__td" colspan="8">{% trans "No projects found." %}</div></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

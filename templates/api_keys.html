@@ -1,0 +1,126 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper">
+    <div class="oh-card">
+        <div class="oh-card__body">
+            <h1 class="oh-card__title">{% trans "API Keys & Integrations" %}</h1>
+            <p class="text-muted">{% trans "Generate keys for server-to-server access (e.g. Payroll). Keys are shown only once; only their SHA-256 hash is stored." %}</p>
+
+            {% if new_key %}
+            <div id="api-key-modal" style="position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:1.5rem;background:rgba(17,24,39,.55);">
+                <div role="dialog" aria-modal="true" aria-labelledby="api-key-modal-title" style="width:min(680px,100%);max-height:calc(100vh - 3rem);overflow:auto;border-radius:.75rem;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,.25);">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:1.25rem 1.5rem;border-bottom:1px solid #e5e7eb;">
+                        <div>
+                            <h2 id="api-key-modal-title" style="margin:0;font-size:1.35rem;font-weight:700;">{% trans "API Key Created" %}</h2>
+                            <p style="margin:.25rem 0 0;color:#6b7280;">{{ new_key_name|default:"API integration" }}</p>
+                        </div>
+                        <button type="button" id="close-api-key-modal" aria-label="{% trans 'Close' %}" style="width:2.25rem;height:2.25rem;border:1px solid #d1d5db;border-radius:.5rem;background:#fff;font-size:1.25rem;line-height:1;cursor:pointer;">×</button>
+                    </div>
+                    <div style="padding:1.5rem;">
+                        <div style="border:1px solid #fb923c;border-radius:.75rem;background:#fffaf2;padding:1.25rem;">
+                            <strong style="display:block;margin-bottom:.5rem;">{% trans "Copy this key now — it will not be shown again." %}</strong>
+                            <div style="display:flex;gap:.75rem;align-items:center;">
+                                <code id="new-api-key" style="flex:1;min-width:0;overflow-wrap:anywhere;user-select:all;border:1px solid #d1d5db;border-radius:.5rem;background:#fff;padding:.75rem 1rem;">{{ new_key }}</code>
+                                <button type="button" id="copy-api-key" class="oh-btn oh-btn--primary" style="white-space:nowrap;">{% trans "Copy" %}</button>
+                            </div>
+                        </div>
+                        <h3 style="margin:1.25rem 0 .75rem;font-size:1rem;font-weight:700;">{% trans "How to use this key" %}</h3>
+                        <p style="margin:.25rem 0;color:#374151;">{% trans "Send it using the Authorization header:" %}</p>
+                        <pre style="overflow:auto;border-radius:.5rem;background:#f3f4f6;padding:.75rem;"><code>Authorization: Bearer {{ new_key }}</code></pre>
+                        <p style="margin:.5rem 0 0;color:#374151;">{% trans "Alternative header:" %}</p>
+                        <pre style="overflow:auto;border-radius:.5rem;background:#f3f4f6;padding:.75rem;"><code>X-API-Key: {{ new_key }}</code></pre>
+                    </div>
+                </div>
+            </div>
+            <script>
+                (function () {
+                    var modal = document.getElementById("api-key-modal");
+                    var closeButton = document.getElementById("close-api-key-modal");
+                    var copyButton = document.getElementById("copy-api-key");
+                    var keyText = document.getElementById("new-api-key");
+                    function closeModal() { if (modal) modal.remove(); }
+                    if (closeButton) closeButton.addEventListener("click", closeModal);
+                    if (modal) modal.addEventListener("click", function (event) { if (event.target === modal) closeModal(); });
+                    document.addEventListener("keydown", function (event) { if (event.key === "Escape") closeModal(); });
+                    if (copyButton && keyText) copyButton.addEventListener("click", function () {
+                        var value = keyText.textContent.trim();
+                        var finish = function () { copyButton.textContent = "{% trans 'Copied' %}"; setTimeout(function () { copyButton.textContent = "{% trans 'Copy' %}"; }, 1600); };
+                        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(value).then(finish);
+                        else { var input = document.createElement("textarea"); input.value = value; input.style.position = "fixed"; input.style.opacity = "0"; document.body.appendChild(input); input.select(); document.execCommand("copy"); input.remove(); finish(); }
+                    });
+                })();
+            </script>
+            {% endif %}
+
+            <form method="post" class="d-flex align-items-end gap-2 mt-3">
+                {% csrf_token %}
+                <div>
+                    <label>{% trans "Key name" %}</label>
+                    <input type="text" name="name" class="oh-input" required placeholder="e.g. Payroll backend">
+                </div>
+                <div>
+                    <label>{% trans "Expiration (optional)" %}</label>
+                    <input type="datetime-local" name="expires_at" class="oh-input">
+                </div>
+                <button type="submit" class="oh-btn oh-btn--secondary">{% trans "Generate Key" %}</button>
+            </form>
+
+            <div class="oh-table_sticky--wrapper mt-3">
+                <div class="oh-sticky-table">
+                    <div class="oh-sticky-table__table" style="width:100%;">
+                        <div class="oh-sticky-table__thead">
+                            <div class="oh-sticky-table__tr">
+                                <div class="oh-sticky-table__th">{% trans "Name" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Prefix" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Status" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Expires" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Last used" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Created" %}</div>
+                                <div class="oh-sticky-table__th"></div>
+                            </div>
+                        </div>
+                        <div class="oh-sticky-table__tbody">
+                            {% for k in keys %}
+                            <div class="oh-sticky-table__tr">
+                                <div class="oh-sticky-table__td">{{ k.name }}</div>
+                                <div class="oh-sticky-table__td"><code>{{ k.prefix }}…</code></div>
+                                <div class="oh-sticky-table__td">
+                                    {% if k.is_revoked %}<span class="oh-badge oh-badge--danger">{% trans "Revoked" %}</span>
+                                    {% elif not k.is_active %}<span class="oh-badge oh-badge--warning">{% trans "Disabled" %}</span>
+                                    {% elif k.expires_at and k.expires_at < now %}<span class="oh-badge oh-badge--warning">{% trans "Expired" %}</span>
+                                    {% else %}<span class="oh-badge oh-badge--success">{% trans "Active" %}</span>{% endif %}
+                                </div>
+                                <div class="oh-sticky-table__td">{{ k.expires_at|default:"—" }}</div>
+                                <div class="oh-sticky-table__td">{{ k.last_used_at|default:"—" }}</div>
+                                <div class="oh-sticky-table__td">{{ k.created_at|date:"Y-m-d H:i" }}</div>
+                                <div class="oh-sticky-table__td">
+                                    {% if not k.is_revoked %}
+                                    <form method="post" action="{% url 'api-key-toggle' k.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button class="oh-btn oh-btn--secondary oh-btn--small">{% if k.is_active %}{% trans "Disable" %}{% else %}{% trans "Enable" %}{% endif %}</button>
+                                    </form>
+                                    <form method="post" action="{% url 'api-key-revoke' k.id %}" class="d-inline" onsubmit="return confirm('{% trans 'Revoke this key? It cannot be undone.' %}');">
+                                        {% csrf_token %}
+                                        <button class="oh-btn oh-btn--danger oh-btn--small">{% trans "Revoke" %}</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="oh-sticky-table__tr"><div class="oh-sticky-table__td">{% trans "No API keys yet." %}</div></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="oh-card__subtitle mt-4">{% trans "API Documentation" %}</h2>
+            <p>{% trans "Send the key via header:" %}</p>
+            <pre><code>X-API-Key: hrm_…
+Authorization: Bearer hrm_…</code></pre>
+            <p>{% trans "Payroll summary endpoint:" %} <code>GET /api/v1/payroll-summary/</code></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

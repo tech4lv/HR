@@ -1,0 +1,115 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper">
+    <div class="oh-card mb-3">
+        <div class="oh-card__body">
+            <h2 class="oh-card__title">{% trans "Create Account" %}</h2>
+            <form method="post" class="d-flex flex-wrap gap-2 align-items-end">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create">
+                <div>
+                    <label class="oh-label">{% trans "Full name" %}</label>
+                    <input type="text" name="name" class="oh-input" required>
+                </div>
+                <div>
+                    <label class="oh-label">{% trans "Email" %}</label>
+                    <input type="email" name="email" class="oh-input" required>
+                </div>
+                <div>
+                    <label class="oh-label">{% trans "Password" %}</label>
+                    <input type="password" name="password" class="oh-input" required>
+                </div>
+                <div>
+                    <label class="oh-label">{% trans "Role" %}</label>
+                    <select name="role" class="oh-select">
+                        {% for value, label in role_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="oh-btn oh-btn--primary">{% trans "Create" %}</button>
+            </form>
+        </div>
+    </div>
+    <div class="oh-card">
+        <div class="oh-card__body">
+            <h1 class="oh-card__title">{% trans "User Accounts" %}</h1>
+            <p class="text-muted">{% trans "Manage sign-in roles: admin, hr_staff, employee." %}</p>
+            <div class="oh-table_sticky--wrapper mt-3">
+                <div class="oh-sticky-table">
+                    <div class="oh-sticky-table__table" style="width:100%;">
+                        <div class="oh-sticky-table__thead">
+                            <div class="oh-sticky-table__tr">
+                                <div class="oh-sticky-table__th">{% trans "Name" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Email / Username" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Employee" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Groups" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Role" %}</div>
+                                <div class="oh-sticky-table__th">{% trans "Active" %}</div>
+                                <div class="oh-sticky-table__th"></div>
+                            </div>
+                        </div>
+                        <div class="oh-sticky-table__tbody">
+                            {% for u in users %}
+                            <div class="oh-sticky-table__tr">
+                                <form method="post" class="oh-sticky-table__td" style="display:contents">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                                    <input type="hidden" name="action" value="set_role">
+                                    <span>{{ u.get_full_name|default:u.username }}</span>
+                                </form>
+                                <div class="oh-sticky-table__td">{{ u.email|default:u.username }}</div>
+                                <div class="oh-sticky-table__td">
+                                    {% if u.employee_get %}{{ u.employee_get }}{% else %}—{% endif %}
+                                </div>
+                                <div class="oh-sticky-table__td">{{ u.groups.all|join:", "|default:"—" }}</div>
+                                <div class="oh-sticky-table__td">
+                                    <form method="post" class="d-flex gap-1">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="user_id" value="{{ u.id }}">
+                                        <input type="hidden" name="action" value="set_role">
+                                        <select name="role" class="oh-select">
+                                            {% for value, label in role_choices %}
+                                            <option value="{{ value }}" {% if u.role == value %}selected{% endif %}>{{ label }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="oh-btn oh-btn--secondary oh-btn--small">{% trans "Save" %}</button>
+                                    </form>
+                                </div>
+                                <div class="oh-sticky-table__td">
+                                    <form method="post">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="user_id" value="{{ u.id }}">
+                                        <input type="hidden" name="action" value="toggle_active">
+                                        <button type="submit" class="oh-btn oh-btn--{% if u.is_active %}danger{% else %}secondary{% endif %} oh-btn--small">
+                                            {% if u.is_active %}{% trans "Deactivate" %}{% else %}{% trans "Activate" %}{% endif %}
+                                        </button>
+                                    </form>
+                                </div>
+                                <div class="oh-sticky-table__td">
+                                    {% if not u.employee_get and linkable_employees %}
+                                    <form method="post" class="d-flex gap-1">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="user_id" value="{{ u.id }}">
+                                        <input type="hidden" name="action" value="link_employee">
+                                        <select name="employee_id" class="oh-select">
+                                            <option value="">{% trans "Link employee…" %}</option>
+                                            {% for emp in linkable_employees %}
+                                            <option value="{{ emp.id }}">{{ emp }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="oh-btn oh-btn--secondary oh-btn--small">{% trans "Link" %}</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

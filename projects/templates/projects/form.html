@@ -1,0 +1,71 @@
+{% extends 'index.html' %}
+{% load i18n %}
+{% block content %}
+<div class="oh-wrapper">
+    <div class="oh-card">
+        <div class="oh-card__body">
+            <h1 class="oh-card__title">{% if project %}{% trans "Edit Project" %}{% else %}{% trans "New Project" %}{% endif %}</h1>
+            <form method="post" class="oh-inner-sidebar-content mt-3">
+                {% csrf_token %}
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="oh-label">{% trans "Project Name" %} *</label>
+                        <input type="text" name="name" value="{{ project.name|default:'' }}" class="oh-input w-100" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="oh-label">{% trans "Project Code" %} *</label>
+                        <input type="text" name="code" value="{{ project.code|default:'' }}" class="oh-input w-100" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="oh-label">{% trans "Client" %}</label>
+                        <input type="text" name="client_name" value="{{ project.client_name|default:'' }}" class="oh-input w-100">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="oh-label">{% trans "Project Manager" %}</label>
+                        <select name="project_manager" class="oh-select w-100">
+                            <option value="">—</option>
+                            {% for e in employees %}
+                            <option value="{{ e.id }}" {% if project.project_manager_id == e.id %}selected{% endif %}>{{ e }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="oh-label">{% trans "Location" %}</label>
+                        <input type="text" name="location" value="{{ project.location|default:'' }}" class="oh-input w-100">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="oh-label">{% trans "Construction Site" %}</label>
+                        <input type="text" name="construction_site" value="{{ project.construction_site|default:'' }}" class="oh-input w-100">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="oh-label">{% trans "Start Date" %}</label>
+                        <input type="date" name="start_date" value="{{ project.start_date|date:'Y-m-d'|default:'' }}" class="oh-input w-100">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="oh-label">{% trans "Expected Completion" %}</label>
+                        <input type="date" name="expected_completion" value="{{ project.expected_completion|date:'Y-m-d'|default:'' }}" class="oh-input w-100">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="oh-label">{% trans "Actual Completion" %}</label>
+                        <input type="date" name="actual_completion" value="{{ project.actual_completion|date:'Y-m-d'|default:'' }}" class="oh-input w-100">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="oh-label">{% trans "Status" %}</label>
+                        <select name="status" class="oh-select w-100">
+                            {% for value, label in status_choices %}
+                            <option value="{{ value }}" {% if project.status == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="oh-label">{% trans "Description" %}</label>
+                        <textarea name="description" class="oh-input w-100" rows="2">{{ project.description|default:'' }}</textarea>
+                    </div>
+                </div>
+                <button type="submit" class="oh-btn oh-btn--secondary">{% trans "Save" %}</button>
+                <a href="{% url 'project-list' %}" class="oh-btn oh-btn--light">{% trans "Cancel" %}</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
