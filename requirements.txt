@@ -74,7 +74,7 @@ XlsxWriter==3.2.9
 # which XSS-checks the rendered body before wkhtmltopdf sees it.
 pdfkit==1.0.0
 PyMuPDF>=1.28.2,<2
-reportlab==4.0.9
+reportlab>=4.4.3,<5
 xhtml2pdf==0.2.17
 # CVE-2026-132275 allowed unbounded nested SVG <use> expansion in svglib
 # 1.5.1. Pin the fixed release explicitly so the transitive PDF dependency
