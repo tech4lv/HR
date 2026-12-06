@@ -281,25 +281,37 @@ class CompanyMiddleware:
                 "id": company_id.id,
             }
         else:
-            request.selected_company_instance = (
-                user_company_id
-                if not user_company_id
-                else Company.objects.filter(hq=True).first()
+            # Single-company deployment: never let the session float on
+            # "all" — pin it to the primary (HQ) company so every query is
+            # scoped to RektaBuild.
+            primary = Company.objects.filter(hq=True).first() or (
+                Company.objects.order_by("id").first()
             )
-            request.session["selected_company"] = "all"
-            from base.auth_backends import company_scoped_active
+            if primary is not None:
+                request.selected_company_instance = primary
+                request.session["selected_company"] = str(primary.id)
+                request.session["selected_company_instance"] = {
+                    "company": primary.company,
+                    "icon": company_icon_url(primary),
+                    "text": "My Company",
+                    "id": primary.id,
+                }
+            else:
+                request.selected_company_instance = user_company_id
+                request.session["selected_company"] = "all"
+                from base.auth_backends import company_scoped_active
 
-            all_company = (
-                AllMyCompanies()
-                if company_scoped_active() and not request.user.is_superuser
-                else AllCompany()
-            )
-            request.session["selected_company_instance"] = {
-                "company": all_company.company,
-                "icon": all_company.icon.url,
-                "text": all_company.text,
-                "id": all_company.id,
-            }
+                all_company = (
+                    AllMyCompanies()
+                    if company_scoped_active() and not request.user.is_superuser
+                    else AllCompany()
+                )
+                request.session["selected_company_instance"] = {
+                    "company": all_company.company,
+                    "icon": all_company.icon.url,
+                    "text": all_company.text,
+                    "id": all_company.id,
+                }
 
     def _clamp_to_allowed(self, request, company_id):
         """

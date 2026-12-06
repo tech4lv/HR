@@ -83,53 +83,36 @@ def get_companies(request):
     )
     allowed_ids = get_allowed_company_ids(request.user) if scoped else None
     assigned_ids = get_assigned_company_ids(request.user) if scoped else None
-    company_qs = Company.objects.all()
+
+    # RektaBuild HRM is a single-company deployment: only the primary
+    # (HQ) company is ever listed, and the "All companies" pseudo entries
+    # are never offered.
+    primary = Company.objects.filter(hq=True).first() or Company.objects.order_by(
+        "id"
+    ).first()
+    if primary is None:
+        return {"all_companies": [], "company_selected": False, "show_company_switcher": False}
+    company_qs = Company.objects.filter(id=primary.id)
     if scoped:
         company_qs = company_qs.filter(id__in=allowed_ids or [])
     companies = list(
         [company.id, company.company, company_icon_url(company), False]
         for company in company_qs
     )
-    if scoped and assigned_ids and len(assigned_ids) >= 2:
-        companies = [
-            [
-                "all",
-                "All my companies",
-                "https://ui-avatars.com/api/?name=All+My+Companies&background=random",
-                False,
-            ],
-        ] + companies
-    elif not scoped:
-        companies = [
-            [
-                "all",
-                "All Company",
-                "https://ui-avatars.com/api/?name=All+Company&background=random",
-                False,
-            ],
-        ] + companies
     selected_company = request.session.get("selected_company")
     company_selected = False
-    if selected_company and selected_company == "all":
-        if companies and companies[0][0] == "all":
-            companies[0][3] = True
+    for company in companies:
+        if str(company[0]) == str(selected_company):
+            company[3] = True
             company_selected = True
-    else:
-        for company in companies:
-            if str(company[0]) == selected_company:
-                company[3] = True
-                company_selected = True
+    if not company_selected and companies:
+        companies[0][3] = True
+        company_selected = True
 
-    if not request.user.is_authenticated:
-        show_switcher = False
-    elif scoped:
-        show_switcher = len(companies) > 1
-    else:
-        show_switcher = request.user.has_perm("base.change_company")
     return {
         "all_companies": companies,
         "company_selected": company_selected,
-        "show_company_switcher": show_switcher,
+        "show_company_switcher": False,
     }
 
 
