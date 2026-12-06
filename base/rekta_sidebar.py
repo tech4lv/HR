@@ -71,18 +71,26 @@ def build_rekta_menus(request):
     if g:
         menus.append(g)
 
-    # /People Management
-    g = _group(
-        "People Management",
-        "images/ui/employees.svg",
-        [
-            _item("Employees", "employee-view"),
-            _item("Departments", "department-view") if hr else None,
-            _item("Job Positions", "job-position-view") if hr else None,
-            _item("Project Assignments", "project-list") if hr else None,
-            _item("Work Schedules", "work-schedules-view") if hr else None,
-        ],
-    )
+    # /People Management — HR/admin get the full management items;
+    # employees only get their own profile (RektaHRM ESS parity).
+    if hr:
+        g = _group(
+            "People Management",
+            "images/ui/employees.svg",
+            [
+                _item("Employees", "employee-view"),
+                _item("Departments", "department-view"),
+                _item("Job Positions", "job-position-view"),
+                _item("Project Assignments", "project-list"),
+                _item("Work Schedules", "work-schedules-view"),
+            ],
+        )
+    else:
+        g = _group(
+            "People Management",
+            "images/ui/employees.svg",
+            [_item("My Profile", "employee-profile")],
+        )
     if g:
         menus.append(g)
 

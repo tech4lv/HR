@@ -32,6 +32,18 @@ class Command(BaseCommand):
             self.stderr.write("No company found — run base seed first.")
             return
 
+        # Enable employee self-service clock in/out for this company
+        # (runs even when Rekta data already exists, so re-running the seed
+        # can repair a disabled setting)
+        from attendance.models import AttendanceGeneralSetting
+
+        att_setting, _ = AttendanceGeneralSetting.objects.get_or_create(
+            company_id=company, defaults={"enable_check_in": True}
+        )
+        if not att_setting.enable_check_in:
+            att_setting.enable_check_in = True
+            att_setting.save(update_fields=["enable_check_in"])
+
         if Employee.objects.filter(email__endswith="@rektabuild.local").exists():
             self.stdout.write("Rekta data already present; skipping.")
             return

@@ -513,3 +513,55 @@ class TwoFactorAuthMiddleware:
                 return self.get_response(request)
 
         return self.get_response(request)
+
+
+class EmployeeManagerPageGuardMiddleware:
+    """
+    RektaHRM ESS parity: users with role "employee" may only use self-service
+    (ESS) pages. Direct navigation to HR/admin manager pages is redirected to
+    the ESS dashboard instead of rendering manager views.
+    """
+
+    # Manager-only URL prefixes. ESS/self-service paths are intentionally absent.
+    MANAGER_PREFIXES = (
+        "/employee/employee-view",
+        "/employee/employees-nav",
+        "/employee/employees-list",
+        "/employee/dashboard",
+        "/settings/department-view",
+        "/settings/job-position-view",
+        "/settings/department-list",
+        "/settings/job-position-list",
+        "/projects/",
+        "/attendance/attendance-view",
+        "/attendance/monthly-summary",
+        "/attendance/attendance-list",
+        "/attendance/attendance-calendar",
+        "/leave/request-view",
+        "/leave/assign-view",
+        "/leave/leave-settings-view",
+        "/offboarding/resignation-requests-view",
+        "/report/",
+        "/user-accounts/",
+        "/api-keys/",
+    )
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        user = getattr(request, "user", None)
+        if user is not None and user.is_authenticated:
+            role = getattr(user, "role", None) or (
+                "admin" if user.is_superuser else "employee"
+            )
+            is_manager = role in ("admin", "hr_staff") or user.is_superuser
+            if not is_manager:
+                path = request.path
+                for prefix in self.MANAGER_PREFIXES:
+                    if path.startswith(prefix):
+                        # HTMX/fragment requests get an empty 204 instead of a redirect
+                        if request.headers.get("HX-Request"):
+                            return HttpResponse(status=204)
+                        return redirect("ess-dashboard")
+        return self.get_response(request)
