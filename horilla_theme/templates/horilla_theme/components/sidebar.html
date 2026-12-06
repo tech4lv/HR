@@ -626,6 +626,23 @@
             aria-label="{% trans 'Main navigation' %}"
         >
             {% for menues in sidebar %}
+                {% if request.rekta_flat_menus %}
+                    {# Employee ESS: flat links, no collapsible group dropdowns #}
+                    {% for submenu in menues.submenu %}
+                        <div class="sidebar-item">
+                            <a
+                                href="{{ submenu.redirect }}"
+                                {% if submenu.match_prefixes %}data-match-prefixes="{{ submenu.match_prefixes|join:',' }}"{% endif %}
+                                class="sidebar-subnav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors duration-150"
+                                hx-get="{{ submenu.redirect }}"
+                                hx-target="#ohMainContent"
+                                hx-select="#ohMainContent > *"
+                                hx-swap="innerHTML show:window:top"
+                                hx-push-url="true"
+                            >{{ submenu.menu }}</a>
+                        </div>
+                    {% endfor %}
+                {% else %}
                 <div class="sidebar-item">
                     <button
                         class="sideboxmain group flex items-center gap-3 px-3 py-2.5 rounded-lg w-full transition duration-300"
@@ -670,6 +687,7 @@
                         {% endfor %}
                     </ul>
                 </div>
+                {% endif %}
             {% endfor %}
             {% comment %} {{ request.active_company }} {% endcomment %}
             {% comment %} {% include "horilla_theme/components/sidebar/bottom_menu.html" %} {% endcomment %}

@@ -100,10 +100,9 @@ def build_rekta_menus(request):
         "images/ui/attendance.svg",
         [
             _item("Attendance", "attendance-view") if hr else None,
-            _item(
-                "Attendance Calendar",
-                "attendance-monthly-summary" if hr else "view-my-attendance",
-            ),
+            _item("Attendance Calendar", "attendance-monthly-summary")
+            if hr
+            else _item("My Attendance", "view-my-attendance"),
             _item("Leave Requests", "request-view" if hr else "user-request-view"),
             _item("Leave Balances", "assign-view" if hr else "available-leaves"),
             _item("Leave Types", "leave-settings-view") if hr else None,
@@ -157,3 +156,10 @@ def sidebar(request):
     if getattr(settings, "USE_REKTA_SIDEBAR", False):
         request.MENUS = build_rekta_menus(request)
         request.session["_rekta_menus"] = True
+        # Employees get a flat sidebar (no collapsible group dropdowns)
+        user = getattr(request, "user", None)
+        request.rekta_flat_menus = bool(
+            user
+            and user.is_authenticated
+            and not _is_hr(user)
+        )
