@@ -194,6 +194,7 @@ MIDDLEWARE = [
     "base.middleware.CompanyMiddleware",
     "base.middleware.ForcePasswordChangeMiddleware",
     "base.middleware.TwoFactorAuthMiddleware",
+    "base.middleware.EmployeeManagerPageGuardMiddleware",
     "accessibility.middlewares.AccessibilityMiddleware",
     "horilla.horilla_middlewares.MethodNotAllowedMiddleware",
     "horilla.horilla_middlewares.SVGSecurityMiddleware",
